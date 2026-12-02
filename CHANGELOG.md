@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+## 1.0.167 - 2026-12-02
+
+- Updated bundled recommendation data from quickwowtalents.com.
+
 ## 1.0.166 - 2026-12-01
 
 - Updated bundled recommendation data from quickwowtalents.com.
