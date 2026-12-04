@@ -1,3 +1,3 @@
-QuickWoWTalents 1.0.168 - 2026-12-03
+QuickWoWTalents 1.0.169 - 2026-12-04
 
 - Updated bundled recommendation data from quickwowtalents.com.
