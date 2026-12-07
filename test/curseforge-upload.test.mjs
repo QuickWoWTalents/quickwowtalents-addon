@@ -47,7 +47,7 @@ test('TOC parser preserves all supported Retail versions, including the real cur
   assert.deepEqual(parseSupportedGameVersions(TOC), VERSIONS);
   assert.deepEqual(parseSupportedGameVersions(TOC.replaceAll('\n', '\r\n')), VERSIONS);
   const actual = await fs.readFile(new URL('../QuickWoWTalents.toc', import.meta.url), 'utf8');
-  assert.deepEqual(parseSupportedGameVersions(actual), VERSIONS);
+  assert.deepEqual(parseSupportedGameVersions(actual), ['12.1.7', ...VERSIONS]);
 });
 
 test('TOC parser rejects missing, duplicated, malformed and ambiguous declarations', () => {
