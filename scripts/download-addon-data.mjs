@@ -15,6 +15,8 @@ import {
   validateAddonContract,
   validateOptionsCatalog,
 } from './validate-addon-contract.mjs';
+import { renderLuaData } from './lua-data.mjs';
+import { compatibleTalentCatalog } from './retail-talent-catalog.mjs';
 import { serializeReleaseInputSnapshotManifest } from './release-input-snapshot.mjs';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -403,7 +405,11 @@ export async function downloadAddonData({
     retries: maxRetries, retryDelayMs: normalizedRetryDelayMs
   });
   const validation = validateAddonContract({ addonText, options, catalog });
-  const normalizedText = addonText.endsWith('\n') ? addonText : `${addonText}\n`;
+  const compatibleCatalog = compatibleTalentCatalog(catalog);
+  const packagedText = compatibleCatalog
+    ? renderLuaData({ ...validation.data, compatibleTalentCatalog: compatibleCatalog })
+    : addonText;
+  const normalizedText = packagedText.endsWith('\n') ? packagedText : `${packagedText}\n`;
 
   let previousHash = null;
   let previousAddonBytes = null;

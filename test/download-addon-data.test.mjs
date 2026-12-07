@@ -198,7 +198,7 @@ function digestRecord(bytes) {
 async function writeReadinessScaffolding(directory) {
   await Promise.all([
     fs.writeFile(path.join(directory, 'package.json'), JSON.stringify({ version: '1.2.3' })),
-    fs.writeFile(path.join(directory, 'QuickWoWTalents.toc'), '## Interface: 120105\n## Version: 1.2.3\n'),
+    fs.writeFile(path.join(directory, 'QuickWoWTalents.toc'), '## Interface: 120107, 120105\n## Version: 1.2.3\n'),
     fs.writeFile(path.join(directory, '.pkgmeta'), 'manual-changelog:\n  filename: CURSEFORGE_CHANGELOG.md\n  markup-type: plain\n'),
     fs.writeFile(path.join(directory, 'CHANGELOG.md'), '# Changelog\n\n## 1.2.3 - 2026-08-25\n\n- Current.\n'),
     fs.writeFile(path.join(directory, 'CURSEFORGE_CHANGELOG.md'), 'QuickWoWTalents 1.2.3 - 2026-08-25\n\n- Current.\n'),
@@ -208,6 +208,7 @@ async function writeReadinessScaffolding(directory) {
 function makeCompletedWindowDownloadFixture() {
   const fixture = makeFixture();
   fixture.catalog = createCompletedWindowCatalog();
+  fixture.catalog.talentDataProvenance = fixture.catalog.specs['Mage:Arcane'].eligibilityRules.provenance;
   fixture.catalog.specs['Mage:Arcane'] = { ...structuredClone(BASE_SPEC), ...fixture.catalog.specs['Mage:Arcane'] };
   const descriptor = { source: fixture.catalog.source, environment: fixture.catalog.environment,
     generatedAt: fixture.catalog.generatedAt, wowBuild: fixture.catalog.wowBuild, contentHash: fixture.catalog.contentHash,
@@ -229,7 +230,6 @@ test('download and release readiness independently accept proven window gaps and
     optionsOutputPath, catalogOutputPath, snapshotManifestOutputPath, outputPath }) => {
     const originalFetch = globalThis.fetch;
     let addonText = renderAddonData(fixture.data);
-    const validText = addonText;
     globalThis.fetch = async (url) => {
       if (String(url) === OPTIONS_URL) return response(JSON.stringify(fixture.options));
       if (String(url) === catalogUrl) return response(catalogBytes);
@@ -242,6 +242,7 @@ test('download and release readiness independently accept proven window gaps and
       await writeReadinessScaffolding(directory);
       await downloadAddonData({ optionsOutputPath, catalogOutputPath, snapshotManifestOutputPath, outputPath });
       assert.equal((await verifyReleaseReadiness(readinessOptions)).ok, true);
+      const validText = await fs.readFile(outputPath, 'utf8');
       delete fixture.data.skipped[0].evidence;
       addonText = renderAddonData(fixture.data);
       await assert.rejects(downloadAddonData({ optionsOutputPath, catalogOutputPath, snapshotManifestOutputPath, outputPath }),

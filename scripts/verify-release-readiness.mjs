@@ -13,7 +13,7 @@ import { loadVerifiedReleaseInputSnapshot } from './release-input-snapshot.mjs';
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const REPO_ROOT = path.resolve(__dirname, '..');
 const ADDON_NAME = 'QuickWoWTalents';
-const REQUIRED_RETAIL_INTERFACE = '120105';
+const REQUIRED_RETAIL_INTERFACE = '120107';
 const REQUIRED_ZIP_FILES = [
   `${ADDON_NAME}/QuickWoWTalents.toc`,
   `${ADDON_NAME}/QuickWoWTalents.lua`,
@@ -50,7 +50,7 @@ function extractTocVersion(tocText, sourceName) {
   return match[1];
 }
 
-function assertTocInterface(tocText, sourceName) {
+function assertTocInterface(tocText, sourceName, supported = [REQUIRED_RETAIL_INTERFACE]) {
   const match = /^## Interface:\s*(.+?)\s*$/m.exec(tocText);
   if (!match) fail(`Could not find ## Interface in ${sourceName}.`);
 
@@ -58,8 +58,8 @@ function assertTocInterface(tocText, sourceName) {
     .split(',')
     .map((value) => value.trim())
     .filter(Boolean);
-  if (!interfaces.includes(REQUIRED_RETAIL_INTERFACE)) {
-    fail(`${sourceName} must include interface ${REQUIRED_RETAIL_INTERFACE}.`);
+  if (!supported.some(value => interfaces.includes(value))) {
+    fail(`${sourceName} must include interface ${supported.join(' or ')}.`);
   }
 }
 
@@ -124,7 +124,7 @@ function expectedZipFiles(sourceToc) {
   }
 }
 
-async function inspectZipSnapshot(zipBytes, version, sourceToc) {
+async function inspectZipSnapshot(zipBytes, version, sourceToc, supportedInterfaces) {
   const expectedFiles = expectedZipFiles(sourceToc);
   const allowedDirectories = new Set([OPTIONAL_ZIP_DIRECTORY]);
   for (const fileName of expectedFiles) {
@@ -178,7 +178,7 @@ async function inspectZipSnapshot(zipBytes, version, sourceToc) {
   if (packagedVersion !== version) {
     fail(`packaged QuickWoWTalents.toc version ${packagedVersion} does not match package.json version ${version}.`);
   }
-  assertTocInterface(tocText, 'packaged QuickWoWTalents.toc');
+  assertTocInterface(tocText, 'packaged QuickWoWTalents.toc', supportedInterfaces);
   return capturedFiles;
 }
 
@@ -204,7 +204,8 @@ export async function verifyAddonArchiveMatchesSource({ repoRoot = REPO_ROOT, ar
   const version = await readReleaseVersion(resolvedRepoRoot);
   const sourceToc = await fs.readFile(path.join(resolvedRepoRoot, 'QuickWoWTalents.toc'), 'utf8');
   const zipBytes = await fs.readFile(resolvedArchivePath);
-  const capturedFiles = await inspectZipSnapshot(zipBytes, version, sourceToc);
+  // Existing-tag verification also runs against previously published 12.1.5 archives.
+  const capturedFiles = await inspectZipSnapshot(zipBytes, version, sourceToc, [REQUIRED_RETAIL_INTERFACE, '120105']);
   for (const archiveName of expectedZipFiles(sourceToc)) {
     const sourceName = archiveName.slice(`${ADDON_NAME}/`.length);
     const sourceBytes = await fs.readFile(path.join(resolvedRepoRoot, sourceName));
@@ -223,7 +224,11 @@ export async function verifyAddonArchiveMatchesSource({ repoRoot = REPO_ROOT, ar
 
 function validateDataContract(label, addonBytes, options, catalog) {
   try {
-    return validateAddonContract({ addonText: addonBytes.toString('utf8'), options, catalog });
+    const { data } = validateAddonContract({ addonText: addonBytes.toString('utf8'), options, catalog });
+    if (data.clientInterface !== Number(REQUIRED_RETAIL_INTERFACE)
+      && data.compatibleTalentCatalog?.clientInterface !== Number(REQUIRED_RETAIL_INTERFACE)) {
+      throw new Error(`Talent data must support interface ${REQUIRED_RETAIL_INTERFACE}.`);
+    }
   } catch (error) {
     fail(`${label} data contract failed: ${error.message ?? String(error)}`);
   }

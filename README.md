@@ -2,7 +2,7 @@
 
 Offline World of Warcraft addon for [Quick WoW Talents](https://quickwowtalents.com) recommendations and one-click talent imports.
 
-The current retail compatibility target is **WoW 12.1.5** (Interface `120105`). Each release requires recommendation data validated against the matching live talent catalog.
+The current retail compatibility target is **WoW 12.1.7** (Interface `120107`). The release validates recommendations against the producer catalog and also supports WoW 12.1.5. Raidbots published identical talent trees for all 40 specializations in the two reviewed builds.
 
 The addon bundles current recommended talent import strings from Quick WoW Talents and shows the best match for your current specialization in-game. It does **not** call Warcraft Logs, Quick WoW Talents, or any external service from inside WoW.
 
