@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import test from 'node:test';
+import { parseAddonLua } from '../scripts/parse-addon-lua.mjs';
 
 import {
   TEST_IMPORT_STRING,
@@ -29,6 +30,22 @@ test('actual Lua runtime exposes the compatible encounter recommendation', async
   assert.equal(harness.boolean('TEST.mainFrame ~= nil and TEST.mainFrame:IsShown()'), true);
   assert.equal(harness.string('TEST.importBox:GetText()'), TEST_IMPORT_STRING);
   assert.equal(harness.messages().some((message) => message.includes(UPDATE_REQUIRED_MESSAGE)), false);
+});
+
+test('/qwt opens the bundled recommendations on Retail 12.1.7', async () => {
+  const data = parseAddonLua(await readFile(new URL('../QuickWoWTalentsData.lua', import.meta.url), 'utf8'));
+  const harness = await createAddonHarness({ data, clientInterface: 120107, loadImportModules: true, loadPreferences: true });
+  harness.slash();
+  assert.equal(harness.boolean('TEST.mainFrame ~= nil and TEST.mainFrame:IsShown()'), true);
+  const dungeon = data.modes.mplus.dungeons[0].id;
+  const recommendation = data.recommendations[62]?.mplus?.encounters?.[dungeon];
+  assert.equal(harness.string('TEST.importBox:GetText()'), recommendation?.importString ?? '');
+  assert.equal(harness.messages().some(message => message.includes(UPDATE_REQUIRED_MESSAGE)), false);
+  harness.slash('hide');
+  harness.run('TEST.interface = 120108');
+  harness.slash();
+  assert.equal(harness.boolean('TEST.mainFrame:IsShown()'), false);
+  assert.ok(harness.messages().some(message => message.includes(UPDATE_REQUIRED_MESSAGE)));
 });
 
 for (const [name, data] of [

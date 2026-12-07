@@ -12,6 +12,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 import { promisify } from 'node:util';
 import { createGzip, gzipSync } from 'node:zlib';
 
+import { compatibleTalentCatalog } from '../scripts/retail-talent-catalog.mjs';
 import { runReadinessCli, verifyAddonArchiveMatchesSource, verifyReleaseReadiness } from '../scripts/verify-release-readiness.mjs';
 
 const execFileAsync = promisify(execFile);
@@ -22,7 +23,7 @@ const CATALOG_DESCRIPTOR = {
   environment: 'live',
   generatedAt: '2026-08-20T20:24:24.981Z',
   wowBuild: '12.1.5.70391',
-  contentHash: 'release-readiness-catalog-hash',
+  contentHash: 'f02a0a3a2a62e92685f29b00835a249f',
   clientInterface: 120105,
   specCount: 40,
 };
@@ -41,6 +42,10 @@ function makeCatalog() {
     generatedAt: CATALOG_DESCRIPTOR.generatedAt,
     wowBuild: CATALOG_DESCRIPTOR.wowBuild,
     contentHash: CATALOG_DESCRIPTOR.contentHash,
+    talentDataProvenance: {
+      sourceSha256: '53bb1b612f140b666d66b75314db501bb1fa31923b66ad3f3cb02edbc5f3a07c',
+      digestFormat: 'utf8-source-sha256',
+    },
     specs,
   };
 }
@@ -93,6 +98,7 @@ function makeAddonData(catalog) {
     source: 'https://quickwowtalents.com',
     generatedAt: '2026-08-25T12:00:00.000Z',
     clientInterface: 120105,
+    compatibleTalentCatalog: compatibleTalentCatalog(catalog),
     talentCatalog: structuredClone(CATALOG_DESCRIPTOR),
     activities: {
       mythicPlus: { expansionId: 11, zoneId: 51, dungeonIds: [12993, 12825] },
@@ -187,7 +193,7 @@ async function writeFixture({
   scopedChangelog = 'QuickWoWTalents 1.2.3 - 2026-05-25\n\n- Updated bundled recommendation data from quickwowtalents.com.\n',
   packageMeta = 'manual-changelog:\n  filename: CURSEFORGE_CHANGELOG.md\n  markup-type: plain\n',
   zipTocVersion = '1.2.3',
-  tocInterface = '120105, 120007, 120005',
+  tocInterface = '120107, 120105, 120007, 120005',
   zipTocInterface = tocInterface,
   includeZip = true,
   mutateSourceData = () => {},
@@ -644,12 +650,28 @@ test('verifyReleaseReadiness rejects zipped TOC version drift', async () => {
 
 test('verifyReleaseReadiness rejects releases with only previous retail interfaces', async () => {
   const fixture = await writeFixture({ tocInterface: '120100, 120005, 120001', includeZip: false });
-  await assert.rejects(verifyReleaseReadiness(fixture), /QuickWoWTalents\.toc must include interface 120105/);
+  await assert.rejects(verifyReleaseReadiness(fixture), /QuickWoWTalents\.toc must include interface 120107/);
 });
 
 test('verifyReleaseReadiness rejects packaged releases with only previous retail interfaces', async () => {
   const fixture = await writeFixture({ zipTocInterface: '120100, 120005, 120001' });
-  await assert.rejects(verifyReleaseReadiness(fixture), /packaged QuickWoWTalents\.toc must include interface 120105/);
+  await assert.rejects(verifyReleaseReadiness(fixture), /packaged QuickWoWTalents\.toc must include interface 120107/);
+});
+
+test('release requires verified 12.1.7 data even with a current TOC', async () => {
+  const fixture = await writeFixture({
+    mutateSourceData(data) { delete data.compatibleTalentCatalog; },
+    includeZip: false,
+  });
+  await assert.rejects(verifyReleaseReadiness(fixture), /Talent data must support interface 120107/);
+});
+
+test('release rejects an unverified cross-patch talent catalog', async () => {
+  const fixture = await writeFixture({
+    mutateSourceData(data) { data.compatibleTalentCatalog.talentsSha256 = '0'.repeat(64); },
+    includeZip: false,
+  });
+  await assert.rejects(verifyReleaseReadiness(fixture), /compatible talent catalog does not match/);
 });
 
 test('verifyReleaseReadiness rejects a stale source catalog hash before checking for the zip', async () => {

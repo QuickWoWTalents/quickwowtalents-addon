@@ -11,6 +11,8 @@ import {
   parseCatalogDownloadDescriptor,
   parseVerifiedCatalogArchive,
 } from './catalog-download-contract.mjs';
+import { isDeepStrictEqual } from 'node:util';
+import { compatibleTalentCatalog } from './retail-talent-catalog.mjs';
 import { getParsedLuaKeyKind, parseAddonLua } from './parse-addon-lua.mjs';
 import { loadVerifiedReleaseInputSnapshot } from './release-input-snapshot.mjs';
 import { COMPLETED_WINDOW_SKIP_CODE, validateCompletedWindowEvidence } from './completed-window-evidence.mjs';
@@ -620,6 +622,10 @@ export function validateAddonContract({ addonText, options, catalog } = {}) {
   const artifactDescriptor = requireDescriptor(root.talentCatalog, 'artifact talentCatalog');
   requireSameDescriptor(artifactDescriptor, optionsDescriptor, 'artifact and options');
 
+  if (root.compatibleTalentCatalog !== undefined
+    && (!root.compatibleTalentCatalog || !isDeepStrictEqual(root.compatibleTalentCatalog, compatibleTalentCatalog(catalog)))) {
+    fail('artifact compatible talent catalog does not match the verified Retail talent data.');
+  }
   const expectedActivities = buildOptionsActivityIdentity(optionsRoot);
   const activityIdentity = validateActivityIdentity(root.activities, expectedActivities);
   const counts = requireCounts(root.counts);

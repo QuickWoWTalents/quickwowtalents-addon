@@ -172,7 +172,9 @@ local function GetDataCompatibilityError()
   if type(data) ~= "table" or data.schemaVersion ~= 3 then
     return DATA_UPDATE_REQUIRED_MESSAGE
   end
-  if data.clientInterface ~= clientInterface then
+  local compatibleCatalog = data.compatibleTalentCatalog
+  if data.clientInterface ~= clientInterface and not (type(compatibleCatalog) == "table"
+    and compatibleCatalog.clientInterface == clientInterface) then
     return DATA_UPDATE_REQUIRED_MESSAGE
   end
   return nil
