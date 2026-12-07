@@ -668,7 +668,9 @@ test('release requires verified 12.1.7 data even with a current TOC', async () =
 
 test('release rejects an unverified cross-patch talent catalog', async () => {
   const fixture = await writeFixture({
-    mutateSourceData(data) { data.compatibleTalentCatalog.talentsSha256 = '0'.repeat(64); },
+    mutateSourceData(data) {
+      data.compatibleTalentCatalog = { ...data.compatibleTalentCatalog, talentsSha256: '0'.repeat(64) };
+    },
     includeZip: false,
   });
   await assert.rejects(verifyReleaseReadiness(fixture), /compatible talent catalog does not match/);
