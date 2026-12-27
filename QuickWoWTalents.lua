@@ -180,13 +180,13 @@ local function GetDataCompatibilityError()
   return nil
 end
 
-local function ReportDataCompatibilityError()
+local function ReportDataCompatibilityError(typedCommand)
   local compatibilityError = GetDataCompatibilityError()
   if not compatibilityError then
     UI.reportedCompatibilityError = nil
     return false
   end
-  if UI.reportedCompatibilityError ~= compatibilityError then
+  if typedCommand or UI.reportedCompatibilityError ~= compatibilityError then
     UI.reportedCompatibilityError = compatibilityError
     Print(compatibilityError)
   end
@@ -1486,7 +1486,7 @@ ScheduleAutoOpenCheck = function(reason)
 end
 
 local function ShowRecommendation()
-  if ReportDataCompatibilityError() then
+  if ReportDataCompatibilityError(true) then
     return
   end
   if IsInCombat() then

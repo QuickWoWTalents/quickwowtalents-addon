@@ -62,6 +62,26 @@ for (const [name, data] of [
   });
 }
 
+test('/qwt always answers on an unsupported patch while automatic checks report once', async () => {
+  const harness = await createAddonHarness({ clientInterface: 120200 });
+  const message = `|cff00c8ffQuick WoW Talents|r: ${UPDATE_REQUIRED_MESSAGE}`;
+
+  for (const event of ['PLAYER_ENTERING_WORLD', 'ZONE_CHANGED_NEW_AREA']) {
+    harness.fire(event);
+    harness.runTimers();
+  }
+  assert.deepEqual(harness.messages(), [message]);
+
+  harness.slash();
+  harness.slash();
+  assert.deepEqual(harness.messages(), [message, message, message]);
+  assert.equal(harness.boolean('TEST.mainFrame == nil'), true);
+
+  harness.fire('ZONE_CHANGED_NEW_AREA');
+  harness.runTimers();
+  assert.equal(harness.messages().length, 3);
+});
+
 test('actual Lua copy flow clears a recommendation if data becomes incompatible', async () => {
   const harness = await createAddonHarness();
   harness.slash();
